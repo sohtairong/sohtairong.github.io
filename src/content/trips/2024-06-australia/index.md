@@ -153,6 +153,17 @@ photos:
     title: ""
     story: ""
     featured: false
+  - src: "./photos/c91f16b9-0e68-4c61-8537-59ffd7c36d5a-1-102-o-crop.jpg"
+    original: "./photos/c91f16b9-0e68-4c61-8537-59ffd7c36d5a-1-102-o.jpg"
+    taken: "2024-06-15T11:09"
+    title: "Moon Cruller doughnuts"
+    story: "These were very, very good.... This was the Raspberry flavour."
+    featured: false
+  - src: "./photos/img-3340-2.jpg"
+    taken: "2024-06-16T11:51"
+    title: ""
+    story: ""
+    featured: false
 ---
 
 A birthday trip right after commissioning! Was really sick throughout the entire trip, but I still enjoyed my time plenty.
