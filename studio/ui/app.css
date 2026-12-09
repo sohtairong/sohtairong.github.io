@@ -239,3 +239,14 @@ details.more[open] > summary { margin-bottom: 10px; }
 .deploy.ok { background: var(--warn-bg); color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .deploy.bad { background: var(--danger-bg); color: var(--danger); }
 .side-foot .quit { margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+/* Which version is open, when it isn't the live one */
+.branch { font: 500 12px var(--mono, 'Geist Mono', monospace); padding: 6px 10px; border-radius: 999px; background: #fff4d6; color: #6b4e00; border: 1px solid #f0d58a; white-space: nowrap; }
+
+/* Zine panel */
+.zine-cover { display: flex; gap: 12px; align-items: flex-start; }
+.zine-cover img { width: 64px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 3px; flex: none; }
+.zine-cover > div { display: grid; gap: 4px; }
+.photo .row2 .link[aria-pressed="true"] { font-weight: 600; }
+.zine-cover .label { font-size: 12px; font-weight: 500; color: var(--body); }
+#zine-panel .grid { margin-top: 14px; }

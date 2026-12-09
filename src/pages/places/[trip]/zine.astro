@@ -1,0 +1,19 @@
+---
+// A trip's zine: /places/<trip>/zine/. Made from the trip's photos and words (see src/lib/zine.ts).
+import Base from '../../../layouts/Base.astro';
+import ZineBook from '../../../components/ZineBook.astro';
+import { buildZine, hasZine } from '../../../lib/zine';
+import { dateLabel, featuredOf, getTrips, type Trip } from '../../../lib/trips';
+
+export async function getStaticPaths() {
+  const trips = await getTrips();
+  return trips.filter(hasZine).map((trip) => ({ params: { trip: trip.id }, props: { trip, zine: buildZine(trip, trips) } }));
+}
+
+interface Props { trip: Trip; zine: ReturnType<typeof buildZine> }
+const { trip, zine } = Astro.props;
+const title = `${trip.data.country} · ${zine.issue} · ${dateLabel(trip)}`;
+---
+<Base title={`${trip.data.country}, the zine`} description={`${trip.data.country}, ${dateLabel(trip)}: a zine of photographs and the stories behind them.`} image={featuredOf(trip)[0]?.src}>
+  <ZineBook zine={zine} title={title} back={`/places/${trip.id}/`} photos={trip.data.photos.length} />
+</Base>

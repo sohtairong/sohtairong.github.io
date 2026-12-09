@@ -221,6 +221,12 @@ function refreshHeaderLinks() {
 
 function renderPublishButton() {
   const c = S.changes;
+  const tag = $('#branch');
+  if (tag) {
+    tag.hidden = !c.branch || c.live !== false;
+    tag.textContent = `Test version: ${c.branch || ''}`;
+    tag.title = `You are editing the test version “${c.branch}”. Publish saves it to GitHub, but the live site only changes when this version is made live.`;
+  }
   const n = c.items.length + (c.count === 0 && c.unpushed > 0 ? 1 : 0);
   $('#publish-btn').innerHTML = n ? `Publish <span class="count">${n}</span>` : 'Publish';
   $('#publish-btn').title = n ? 'Send your changes to the live site' : 'Nothing new to publish';
@@ -294,6 +300,12 @@ function photoCard(t, p, i) {
           <option value="wide" ${p.layout === 'wide' ? 'selected' : ''}>Size: large (2 columns)</option>
         </select>
       </div>
+      <div class="row2">
+        <select data-p="zine" aria-label="How photo ${i + 1} appears in the zine" title="How this photo appears in the trip’s zine">
+          ${ZINE_CHOICES.map(([v, label]) => `<option value="${v}" ${(p.zine || '') === v ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+        <button class="link" type="button" data-act="zine-cover" aria-pressed="${t.zine?.cover === p.file}" title="Put this photo on the zine’s cover">${t.zine?.cover === p.file ? '✓ Zine cover' : 'Use as zine cover'}</button>
+      </div>
       <details class="more" ${p.alt ? 'open' : ''}><summary>Description for screen readers</summary>
         <input type="text" data-p="alt" value="${h(p.alt)}" placeholder="What the photo shows (optional; the title is used if empty)" aria-label="Description of photo ${i + 1}">
       </details>
@@ -306,6 +318,56 @@ function photoCard(t, p, i) {
       </div>
     </div>
   </li>`;
+}
+
+// ---- the trip's zine ----
+const ZINE_CHOICES = [
+  ['', 'Zine: automatic'],
+  ['full', 'Zine: whole page'],
+  ['framed', 'Zine: with a border'],
+  ['spread', 'Zine: across two pages'],
+  ['quote', 'Zine: story as a big quote'],
+  ['skip', 'Zine: leave out'],
+];
+function zineCover(t) {
+  return t.photos.find((p) => p.file === t.zine?.cover) || t.photos.find((p) => p.featured) || t.photos[0];
+}
+// Which photos go inside, the same way the site decides (src/lib/zine.ts).
+function zineInside(t) {
+  const cover = zineCover(t);
+  const usable = t.photos.filter((p) => p !== cover && p.zine !== 'skip');
+  const named = usable.filter((p) => p.title.trim() || p.zine);
+  return named.length ? named : (usable.filter((p) => p.featured).length ? usable.filter((p) => p.featured) : usable).slice(0, 12);
+}
+function zineBlock(t) {
+  const z = t.zine || (t.zine = { hidden: false, cover: '', line: '', intro: '' });
+  const on = !z.hidden;
+  const ready = t.photos.length >= 2;
+  const cover = zineCover(t);
+  const inside = zineInside(t);
+  const first = (t.intro.trim().match(/^[\s\S]*?[.!?](\s|$)/)?.[0] || t.intro.trim()).replace(/\s+/g, ' ').trim();
+  return `
+    <div class="photos-head">
+      <div><h2>Zine</h2><span class="muted">A flip-through magazine of this trip, made from its photos and words. It is at /places/${h(t.id)}/zine/ and linked from the trip page.</span></div>
+      <div class="head-actions">${on && ready && !t.draft ? `<a class="btn small" href="${h(S.preview)}/places/${h(t.id)}/zine/" target="_blank" rel="noopener">Preview the zine ↗</a>` : ''}</div>
+    </div>
+    <div class="grid">
+      <div class="f"><label class="check"><input type="checkbox" data-z="on" ${on ? 'checked' : ''}> Make a zine of this trip</label>
+        ${on && !ready ? '<span class="help">It appears once the trip has at least two photos.</span>' : ''}</div>
+      ${on ? `
+      <div class="f s6 zine-cover">
+        ${cover ? `<img src="${h(thumb(t, cover.file, 240))}" alt="">` : ''}
+        <div><span class="label">Cover photo</span><span class="help">${z.cover && cover?.file === z.cover ? 'Chosen by you.' : 'The first ★ photo, until you choose one.'} To change it, press “Use as zine cover” on any photo below.</span></div>
+      </div>
+      <div class="f s6"><span class="label">What goes inside</span><span class="help">${inside.length} photo${inside.length === 1 ? '' : 's'}: every photo with a title, in the order below. Wide photos get a whole page. Use the “Zine” menu on a photo to give it a whole page or a border, spread it across both pages, turn its story into a big quote, or leave it out.</span></div>
+      <div class="f"><label for="z-line">Line on the cover</label><input id="z-line" type="text" data-z="line" value="${h(z.line)}" placeholder="${h(first || 'A short line about the trip')}">
+        <span class="help">Leave empty to use the first sentence of “About this trip”.</span></div>
+      <div class="f"><label for="z-intro">Words on the first page</label><textarea id="z-intro" data-z="intro" rows="3" placeholder="Leave empty to use “About this trip”.">${h(z.intro)}</textarea></div>` : ''}
+    </div>`;
+}
+function rerenderZine() {
+  const t = currentTrip(), el = $('#zine-panel');
+  if (t && el) { el.innerHTML = zineBlock(t); $$('textarea', el).forEach(autosize); }
 }
 
 function photosBlock(t) {
@@ -368,6 +430,7 @@ function renderTrip() {
           </div></details></div>
       </div>
     </section>
+    <section class="panel" id="zine-panel">${zineBlock(t)}</section>
     <section class="panel" id="photos-panel">${photosBlock(t)}</section>
     <datalist id="country-list">${countryOptions()}</datalist>`;
   $$('textarea', main).forEach(autosize);
@@ -608,7 +671,7 @@ async function addPhotos(trip, files) {
   // New photos go in the order they were taken.
   added.sort((a, b) => (a.takenAt ?? Infinity) - (b.takenAt ?? Infinity) || a.order - b.order);
   let featured = trip.photos.filter((p) => p.featured).length;
-  for (const a of added) trip.photos.push({ file: a.file, taken: a.taken || '', px: a.px || 0, title: '', story: '', city: '', alt: '', featured: featured++ < 6, original: '', layout: '' });
+  for (const a of added) trip.photos.push({ file: a.file, taken: a.taken || '', px: a.px || 0, title: '', story: '', city: '', alt: '', featured: featured++ < 6, original: '', layout: '', zine: '' });
   const errors = upload.errors;
   upload = null;
   if (currentTrip() === trip) { rerenderPhotos(); const sub = $('#trip-sub'); if (sub && !trip.draft && trip.photos.length) sub.textContent = 'Shown on the site after you publish.'; }
@@ -826,7 +889,8 @@ async function publishDialog() {
   }
   const hidden = S.trips.filter((t) => !t.draft && !t.photos.length).length;
   openDialog(`<form method="dialog" id="publish-form">
-    <h2>Publish to the live site</h2>
+    <h2>${c.live === false ? `Save the test version “${h(c.branch)}”` : 'Publish to the live site'}</h2>
+    ${c.live === false ? `<p class="notice">You’re on a test version, so this saves your changes to GitHub without touching the live site. The live site only changes once this version is made live.</p>` : ''}
     <ul class="changes">${c.items.map((i) => `<li><span>${h(i.label)}</span><span>${h(i.detail)}</span></li>`).join('') || '<li><span>Changes saved earlier</span><span>not sent yet</span></li>'}</ul>
     ${hidden ? `<p class="muted" style="margin:0">${hidden} trip${hidden === 1 ? ' has' : 's have'} no photos yet and won’t appear on the site.</p>` : ''}
     <div class="grid"><div class="f"><label for="p-note">Note for yourself (optional)</label><input id="p-note" type="text" placeholder="e.g. Added Taiwan" maxlength="120"></div></div>
@@ -839,6 +903,12 @@ async function publishDialog() {
     btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Checking and publishing…';
     try {
       const r = await api('POST', '/api/publish', { note: $('#p-note').value });
+      if (r.live === false) {
+        openDialog(`<div class="inner"><h2>Saved ✓</h2><p class="muted" style="margin:0">The test version “${h(r.branch)}” is saved on GitHub. The live site hasn’t changed. Use “Preview site” to see this version.</p>
+          <div class="foot"><a class="btn" href="${h(S.preview)}" target="_blank" rel="noopener">Preview site ↗</a><button class="btn primary" type="button" data-close>Done</button></div></div>`);
+        refreshChanges();
+        return;
+      }
       openDialog(`<div class="inner"><h2>Sent ✓</h2><p class="muted" style="margin:0">The live site rebuilds itself now and updates in a minute or two. You can close this; Studio keeps watching.</p>
         <p class="deploy" id="deploy"><span class="spinner"></span> Waiting for GitHub to start building…</p>
         <div class="foot">${r.actions ? `<a class="btn" href="${h(r.actions)}" target="_blank" rel="noopener">Watch the progress ↗</a>` : ''}${r.site ? `<a class="btn" href="${h(r.site)}" target="_blank" rel="noopener">Open the live site ↗</a>` : ''}<button class="btn primary" type="button" data-close>Done</button></div></div>`);
@@ -980,9 +1050,16 @@ main.addEventListener('input', (e) => {
     el.classList.toggle('bad', (f === 'country' && !t.country.trim()) || (f === 'date' && !t.date));
     return touch(t.id);
   }
+  if (el.dataset.z && t) {
+    const z = t.zine || (t.zine = { hidden: false, cover: '', line: '', intro: '' });
+    if (el.dataset.z === 'on') { z.hidden = !el.checked; rerenderZine(); }
+    else z[el.dataset.z] = el.value;
+    return touch(t.id);
+  }
   if (el.dataset.p && t) {
     const i = Number(el.closest('.photo').dataset.i);
     t.photos[i][el.dataset.p] = el.value;
+    if (el.dataset.p === 'zine') rerenderZine();
     if (el.dataset.p === 'title' || el.dataset.p === 'story') {
       // Keep the "missing" markers in step while typing.
       const tag = $('.missing', el.closest('.photo'));
@@ -1013,7 +1090,13 @@ main.addEventListener('click', async (e) => {
   if (t) {
     if (act === 'earlier') return movePhoto(t, i, i - 1);
     if (act === 'later') return movePhoto(t, i, i + 1);
-    if (act === 'star') { t.photos[i].featured = !t.photos[i].featured; rerenderPhotos(); return touch(t.id, 200); }
+    if (act === 'star') { t.photos[i].featured = !t.photos[i].featured; rerenderPhotos(); rerenderZine(); return touch(t.id, 200); }
+    if (act === 'zine-cover') {
+      const z = t.zine || (t.zine = { hidden: false, cover: '', line: '', intro: '' });
+      z.cover = z.cover === t.photos[i].file ? '' : t.photos[i].file;
+      rerenderPhotos(); rerenderZine();
+      return touch(t.id, 200);
+    }
     if (act === 'remove') return removePhoto(t, i);
     if (act.startsWith('bulk-')) return bulkAction(t, act);
     if (act === 'crop') return cropDialog(t, i);

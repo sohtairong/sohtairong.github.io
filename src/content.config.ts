@@ -40,10 +40,28 @@ const trips = defineCollection({
             featured: z.boolean().default(false),
             // Trip page size: "wide" = a large tile two columns across. Leave out for a normal tile.
             layout: z.enum(['wide', 'pair']).optional(),
+            // How this photo appears in the trip's zine. Leave out (or "auto") to let the zine decide:
+            // photos with a title go in, wide ones run edge to edge. "full" = the whole page,
+            // "framed" = with a white border, "spread" = across both pages, "quote" = its story as a
+            // big quote facing the photo, "skip" = leave it out of the zine.
+            zine: z.enum(['auto', 'full', 'framed', 'spread', 'quote', 'skip']).optional(),
           }),
         )
         // A trip with no photos yet is allowed; it stays off the site until it has one.
         .default([]),
+      // The flip-through zine for this trip (/places/<trip>/zine/). All optional.
+      zine: z
+        .object({
+          // Set to true to switch the zine off for this trip.
+          hidden: z.boolean().default(false),
+          // The photo on the cover, e.g. "./photos/abc.jpg". Defaults to the first featured photo.
+          cover: z.string().optional(),
+          // The short line on the cover. Defaults to the first sentence of "About this trip".
+          line: z.string().optional(),
+          // The words on the first inside page. Defaults to "About this trip".
+          intro: z.string().optional(),
+        })
+        .optional(),
     }),
 });
 

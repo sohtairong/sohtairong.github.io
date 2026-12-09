@@ -1,0 +1,211 @@
+---
+// One page of a trip's zine. Sizes are in cqw (a hundredth of the page's width), so a page looks
+// the same at any size, from a phone to a wide screen. Colours come from the zine's light or dark
+// edition (set in ZineBook.astro), following the site's light/dark setting.
+import { Image } from 'astro:assets';
+import type { ZinePage } from '../lib/zine';
+
+interface Props { page: ZinePage; side: 'L' | 'R'; eager?: boolean }
+const { page: p, side, eager = false } = Astro.props;
+const loading = eager ? 'eager' : 'lazy';
+const sizes = '(max-width: 720px) 100vw, 560px';
+const widths = [480, 800, 1200, 1700];
+const hasNum = 'num' in p && p.num && p.kind !== 'bleed' && p.kind !== 'cover' && p.kind !== 'back' && !(p.kind === 'photo' && p.style === 'full');
+const countrySize = (len: number, k: number, max: number) => `${Math.min(max, k / Math.max(len, 1)).toFixed(1)}cqw`;
+---
+<div class:list={['zp', `zp-k-${p.kind}`, p.kind === 'photo' && `zp-${p.style}`]} data-side={side}>
+  {p.kind === 'cover' && (
+    <>
+      <Image class="zp-bg" src={p.img} alt={p.alt} widths={widths} sizes={sizes} loading={loading} />
+      <div class="zp-cover-shade" aria-hidden="true"></div>
+      <div class="zp-cover">
+        <div class="zp-row zp-mono"><span>Tai Rong</span><span>{p.issue}</span></div>
+        <div class="zp-cover-foot">
+          {p.line && <p class="zp-cover-line">{p.line}</p>}
+          <p class="zp-country" style={`font-size:${countrySize(p.country.length, 150, 24)}`}>{p.country}</p>
+          <div class="zp-row zp-mono zp-cover-meta"><span>{p.date}</span><span>{p.cities}</span></div>
+        </div>
+      </div>
+    </>
+  )}
+
+  {p.kind === 'intro' && (
+    <div class="zp-pad zp-intro">
+      <p class="zp-mono zp-muted">{p.issue} · {p.date}</p>
+      <p class="zp-accent zp-intro-head">{p.heading}</p>
+      {p.paragraphs.map((t) => <p class="zp-text">{t}</p>)}
+      {p.contents.length > 0 && (
+        <div class="zp-contents">
+          <p class="zp-mono zp-muted">In this issue</p>
+          <ol>{p.contents.map((c) => <li><span class="zp-mono zp-num">{c.num}</span><span>{c.title}</span></li>)}</ol>
+        </div>
+      )}
+    </div>
+  )}
+
+  {p.kind === 'photo' && p.style !== 'full' && (
+    <div class="zp-pad zp-photo-wrap">
+      <Image class="zp-photo" src={p.img} alt={p.alt} widths={widths} sizes={sizes} loading={loading}
+        style={p.style === 'framed' ? `aspect-ratio:${p.img.width} / ${p.img.height}` : undefined} />
+      <div class="zp-caption">
+        {p.title && <p class="zp-title">{p.title}</p>}
+        {p.story && <p class="zp-story">{p.story}</p>}
+        {p.city && <p class="zp-mono zp-muted">{p.city}</p>}
+      </div>
+    </div>
+  )}
+
+  {p.kind === 'photo' && p.style === 'full' && (
+    <>
+      <Image class="zp-bg" src={p.img} alt={p.alt} widths={widths} sizes={sizes} loading={loading} />
+      {(p.title || p.story) && (
+        <div class="zp-card">
+          {p.title && <p class="zp-title">{p.title}</p>}
+          {p.story && <p class="zp-story">{p.story}</p>}
+          <p class="zp-row zp-mono zp-muted"><span>{p.city}</span><span>{p.num}</span></p>
+        </div>
+      )}
+    </>
+  )}
+
+  {p.kind === 'quote' && (
+    <div class="zp-pad zp-quote">
+      <span class="zp-quote-mark" aria-hidden="true">“</span>
+      <p class="zp-accent zp-quote-text">{p.story}</p>
+      {p.title && <p class="zp-mono zp-muted">— {p.title}</p>}
+    </div>
+  )}
+
+  {p.kind === 'bleed' && (
+    <>
+      <div class="zp-bleed">
+        <Image class:list={['zp-bleed-img', p.half === 'R' && 'zp-bleed-r']} src={p.img} alt={p.half === 'L' ? p.alt : ''} widths={[960, 1600, 2400, 3200]}
+          sizes="(max-width: 720px) 200vw, 1120px" loading={loading} />
+      </div>
+      {p.half === 'R' && (p.title || p.story) && (
+        <div class="zp-card zp-card-r">
+          {p.title && <p class="zp-title">{p.title}</p>}
+          {p.story && <p class="zp-story">{p.story}</p>}
+          {p.city && <p class="zp-mono zp-muted">{p.city}</p>}
+        </div>
+      )}
+    </>
+  )}
+
+  {p.kind === 'places' && (
+    <div class="zp-pad zp-places">
+      <p class="zp-accent zp-places-country">{p.country}</p>
+      {p.cities && <p class="zp-mono zp-muted">{p.cities}</p>}
+    </div>
+  )}
+
+  {p.kind === 'colophon' && (
+    <div class="zp-pad zp-colophon">
+      <p class="zp-mono zp-muted">Colophon</p>
+      <p class="zp-accent zp-colophon-head">{p.heading}</p>
+      <p class="zp-text">{p.text}</p>
+      <a class="zp-link" href={p.href}>{p.link}</a>
+      <p class="zp-mono zp-muted zp-site">sohtairong.github.io</p>
+    </div>
+  )}
+
+  {p.kind === 'back' && (
+    <div class="zp-back">
+      <p class="zp-mono zp-back-muted">Next issue →</p>
+      <a class="zp-back-next" href={p.href}>
+        {p.img && <Image class="zp-back-img" src={p.img} alt={p.alt} widths={[400, 700]} sizes="240px" loading={loading} />}
+        <span class="zp-back-country">{p.next}</span>
+        <span class="zp-mono zp-back-muted">{p.issue} · {p.date}</span>
+      </a>
+      <div class="zp-row"><span class="zp-back-name">Tai Rong</span><span class="zp-mono zp-back-muted">sohtairong.github.io</span></div>
+    </div>
+  )}
+
+  {hasNum && <span class:list={['zp-mono', 'zp-pageno', side === 'L' ? 'zp-pageno-l' : 'zp-pageno-r']}>{'num' in p ? p.num : ''}</span>}
+</div>
+
+<style>
+  .zp {
+    position: relative; width: 100%; aspect-ratio: 5 / 7; container-type: inline-size; overflow: hidden;
+    background: var(--zp-paper); color: var(--zp-ink); font-family: var(--font-body); text-align: left;
+  }
+  .zp p { margin: 0; }
+  .zp-mono { font-family: var(--font-mono); font-size: 2.3cqw; letter-spacing: 0.13em; text-transform: uppercase; line-height: 1.5; }
+  .zp-muted { color: var(--zp-muted); }
+  .zp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4cqw; }
+  .zp-pad { position: absolute; inset: 0; padding: 8cqw 7cqw 11cqw; display: flex; flex-direction: column; }
+  .zp-accent { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
+  .zp-text { font-size: 3.3cqw; line-height: 1.55; color: var(--zp-body); }
+  .zp-title { font-family: var(--font-display); font-weight: 600; font-size: 4.4cqw; line-height: 1.15; letter-spacing: -0.01em; }
+  .zp-story { font-size: 3cqw; line-height: 1.5; color: var(--zp-body); }
+  :global(.zp img) { max-width: none; }
+
+  /* Cover */
+  .zp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--zp-ph); }
+  .zp-cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.74) 100%); }
+  .zp-cover { position: absolute; inset: 0; padding: 7cqw; display: flex; flex-direction: column; justify-content: space-between; color: #fff; }
+  .zp-cover .zp-mono { font-size: 2.5cqw; }
+  .zp-cover-foot { display: flex; flex-direction: column; gap: 2.4cqw; }
+  .zp-cover-line { max-width: 82%; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 5.4cqw; line-height: 1.12; }
+  .zp-country { font-family: var(--font-display); font-weight: 600; line-height: 0.86; letter-spacing: -0.045em; }
+  .zp-cover-meta { align-items: flex-end; font-size: 2.3cqw !important; letter-spacing: 0.08em; }
+  .zp-cover-meta span:last-child { max-width: 64%; text-align: right; }
+
+  /* Intro */
+  .zp-intro { gap: 3.4cqw; padding-bottom: 8cqw; }
+  .zp-intro-head { font-size: 9cqw; line-height: 1; }
+  .zp-contents { margin-top: auto; padding-top: 3cqw; border-top: 1px solid var(--zp-rule); display: flex; flex-direction: column; gap: 2cqw; }
+  .zp-contents ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1cqw; }
+  .zp-contents li { display: flex; gap: 3cqw; font-size: 2.8cqw; line-height: 1.3; }
+  .zp-num { width: 4.5cqw; flex: none; color: var(--zp-num); font-size: 2.6cqw; letter-spacing: 0; }
+
+  /* Photo with a border */
+  .zp-photo-wrap { gap: 3.6cqw; padding-top: 7cqw; }
+  .zp-photo { display: block; width: 100%; object-fit: cover; background: var(--zp-ph); }
+  .zp-fill .zp-photo { flex: 1 1 0; min-height: 0; height: auto; }
+  .zp-framed .zp-photo-wrap { justify-content: center; }
+  .zp-framed .zp-photo { flex: 0 1 auto; min-height: 0; max-height: 92cqw; height: auto; }
+  .zp-caption { display: flex; flex-direction: column; gap: 1.3cqw; }
+
+  /* Full-page photo */
+  .zp-card { position: absolute; left: 5cqw; bottom: 5cqw; max-width: 72%; padding: 3.4cqw 4cqw; background: var(--zp-paper); display: flex; flex-direction: column; gap: 1.1cqw; }
+  .zp-card .zp-title { font-size: 4cqw; }
+  .zp-card .zp-story { font-size: 2.8cqw; line-height: 1.45; }
+  .zp-card .zp-mono { font-size: 2.1cqw; }
+  .zp-card-r { left: auto; right: 6cqw; bottom: 6cqw; max-width: 64%; }
+
+  /* Across two pages */
+  .zp-bleed { position: absolute; inset: 0; overflow: hidden; }
+  .zp-bleed-img { position: absolute; top: 0; left: 0; width: 200%; height: 100%; object-fit: cover; }
+  .zp-bleed-r { left: -100%; }
+
+  /* Quote */
+  .zp-quote { justify-content: center; gap: 5cqw; padding: 10cqw 9cqw; }
+  .zp-quote-mark { font-family: 'Instrument Serif', Georgia, serif; font-size: 22cqw; line-height: 0.5; color: var(--zp-quote); }
+  .zp-quote-text { font-size: 7.2cqw; line-height: 1.18; }
+
+  /* A quiet page that keeps two-page pieces and the colophon on the correct side */
+  .zp-places { justify-content: center; align-items: center; text-align: center; gap: 3cqw; }
+  .zp-places-country { font-size: 13cqw; line-height: 1; color: var(--zp-quote); }
+
+  /* Colophon */
+  .zp-colophon { justify-content: flex-end; gap: 2.4cqw; padding-bottom: 12cqw; }
+  .zp-colophon-head { font-size: 7cqw; line-height: 1.05; }
+  .zp-link { margin-top: 2cqw; padding-top: 3cqw; border-top: 1px solid var(--zp-rule); font-family: var(--font-display); font-weight: 600; font-size: 3.6cqw; color: var(--zp-ink); text-decoration: none; }
+  .zp-link:hover { text-decoration: underline; color: var(--zp-ink); }
+  .zp-site { letter-spacing: 0.06em; text-transform: none; font-size: 2.2cqw; }
+
+  /* Back cover */
+  .zp-back { position: absolute; inset: 0; background: var(--zp-back-bg); color: var(--zp-back-ink); padding: 8cqw 7cqw; display: flex; flex-direction: column; justify-content: space-between; }
+  .zp-back-muted { color: var(--zp-back-muted); }
+  .zp-back-next { display: flex; flex-direction: column; gap: 3cqw; color: inherit; text-decoration: none; }
+  .zp-back-next:hover { color: inherit; opacity: 0.85; }
+  .zp-back-img { width: 46%; aspect-ratio: 3 / 4; height: auto; object-fit: cover; }
+  .zp-back-country { font-family: var(--font-display); font-weight: 600; font-size: 13cqw; line-height: 0.9; letter-spacing: -0.04em; }
+  .zp-back-name { font-family: var(--font-display); font-weight: 600; font-size: 4cqw; }
+  .zp-back .zp-mono:last-child { text-transform: none; letter-spacing: 0.04em; font-size: 2.2cqw; }
+
+  .zp-pageno { position: absolute; bottom: 4.6cqw; font-size: 2.2cqw; letter-spacing: 0; color: var(--zp-num); }
+  .zp-pageno-l { left: 7cqw; }
+  .zp-pageno-r { right: 7cqw; }
+</style>

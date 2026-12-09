@@ -150,7 +150,11 @@ async function changes() {
   });
   const ahead = await run('git', ['rev-list', '--count', '@{u}..HEAD']);
   const remote = (await run('git', ['remote', 'get-url', 'origin'])).stdout.trim();
-  return { git: true, items, count, unpushed: ahead.ok ? Number(ahead.stdout.trim()) || 0 : 0, remote };
+  const branch = (await run('git', ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
+  const linked = (await run('git', ['rev-parse', '--abbrev-ref', '@{u}'])).ok;
+  // A branch that hasn't been sent to GitHub yet counts as having something to send.
+  const unpushed = ahead.ok ? Number(ahead.stdout.trim()) || 0 : (linked ? 0 : 1);
+  return { git: true, items, count, unpushed, remote, branch, live: branch === 'main' || branch === 'master' };
 }
 
 function actionsUrl(remote) {
@@ -243,7 +247,10 @@ async function publish(note) {
   const synced = await sync();
   if (synced.pulled) steps.push(`Fetched ${synced.pulled} update${synced.pulled === 1 ? '' : 's'} from GitHub`);
 
-  const push = await run('git', ['push'], { timeout: 180000 });
+  // A test branch (anything other than main) is sent to GitHub under its own name. GitHub only
+  // rebuilds the live site from main, so publishing a test branch never changes the live site.
+  const linked = (await run('git', ['rev-parse', '--abbrev-ref', '@{u}'])).ok;
+  const push = await run('git', linked ? ['push'] : ['push', '-u', 'origin', 'HEAD'], { timeout: 180000 });
   if (!push.ok) {
     const text = (push.stderr + push.stdout).trim();
     let hint = 'Your changes are saved on this computer. Press Publish again to retry.';
@@ -253,8 +260,8 @@ async function publish(note) {
     else if (/no upstream|has no upstream/i.test(text)) hint = 'This branch isn’t linked to GitHub yet. Open Terminal in this folder and run “git push -u origin main” once.';
     throw new Problem(`${hint}\n\nDetails: ${text.split('\n').slice(-4).join('\n')}`, 502);
   }
-  steps.push('Sent to GitHub');
-  return { steps, site: await siteUrl(), actions: actionsUrl(before.remote) };
+  steps.push(before.live ? 'Sent to GitHub' : `Saved to GitHub as the test version “${before.branch}”`);
+  return { steps, live: before.live, branch: before.branch, site: await siteUrl(), actions: actionsUrl(before.remote) };
 }
 
 // ---------- preview (the real site, running locally) ----------

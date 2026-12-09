@@ -16,6 +16,9 @@ export const validTripId = (id) => TRIP_ID.test(id);
 export const validFileName = (f) => FILE_NAME.test(f) && !f.includes('..');
 export const validDate = (d) => /^\d{4}-(0[1-9]|1[0-2])$/.test(d);
 
+// How a photo can appear in its trip's zine ('' = let the zine decide).
+export const ZINE_STYLES = ['full', 'framed', 'spread', 'quote', 'skip'];
+
 const exists = (p) => fs.access(p).then(() => true, () => false);
 const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
@@ -43,6 +46,12 @@ function normaliseTrip(id, data, body) {
     draft: data.draft === true,
     map: data.map && typeof data.map.lat === 'number' && typeof data.map.lng === 'number' ? { lat: data.map.lat, lng: data.map.lng } : null,
     intro: body.trim(),
+    zine: {
+      hidden: data.zine?.hidden === true,
+      cover: typeof data.zine?.cover === 'string' ? path.basename(data.zine.cover) : '',
+      line: str(data.zine?.line),
+      intro: str(data.zine?.intro),
+    },
     photos: photos
       .filter((p) => p && typeof p.src === 'string')
       .map((p) => ({
@@ -55,6 +64,7 @@ function normaliseTrip(id, data, body) {
         alt: str(p.alt),
         featured: p.featured === true,
         layout: p.layout === 'wide' ? 'wide' : '',
+        zine: ZINE_STYLES.includes(p.zine) ? p.zine : '',
       })),
   };
 }
@@ -72,7 +82,7 @@ export async function listTrips() {
   const trips = [];
   for (const id of ids) {
     try { trips.push(await readTrip(id)); }
-    catch (e) { trips.push({ id, broken: String(e.message || e), country: id, cities: [], date: '', dateLabel: '', draft: false, map: null, intro: '', photos: [] }); }
+    catch (e) { trips.push({ id, broken: String(e.message || e), country: id, cities: [], date: '', dateLabel: '', draft: false, map: null, intro: '', zine: { hidden: false, cover: '', line: '', intro: '' }, photos: [] }); }
   }
   return trips.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
@@ -98,8 +108,17 @@ export async function writeTrip(id, trip) {
     if (str(p.alt).trim()) out.alt = str(p.alt).trim();
     out.featured = p.featured === true;
     if (p.layout === 'wide') out.layout = 'wide';
+    if (ZINE_STYLES.includes(p.zine)) out.zine = p.zine;
     return out;
   });
+  // The zine settings are only written when something differs from the defaults.
+  const z = trip.zine ?? {};
+  const zine = {};
+  if (z.hidden === true) zine.hidden = true;
+  if (validFileName(str(z.cover)) && data.photos.some((p) => p.src === `./photos/${z.cover}`)) zine.cover = `./photos/${z.cover}`;
+  if (str(z.line).trim()) zine.line = str(z.line).trim();
+  if (str(z.intro).trim()) zine.intro = str(z.intro).trim();
+  if (Object.keys(zine).length) data.zine = zine;
 
   // The folder is named <month>-<place>, so it follows the country and month.
   let newId = `${data.date}-${slugify(country) || 'trip'}`;
