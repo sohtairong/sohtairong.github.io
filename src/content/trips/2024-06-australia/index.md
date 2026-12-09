@@ -135,6 +135,24 @@ photos:
     title: ""
     story: ""
     featured: false
+  - src: "./photos/9895c0d9-fcd0-4e3f-9341-b92672409072-1-102-a-crop.jpg"
+    original: "./photos/9895c0d9-fcd0-4e3f-9341-b92672409072-1-102-a.jpg"
+    taken: "2024-06-15T09:28"
+    title: ""
+    story: ""
+    featured: false
+  - src: "./photos/img-3245-2-crop.jpg"
+    original: "./photos/img-3245-2.jpg"
+    taken: "2024-06-15T09:30"
+    title: ""
+    story: ""
+    featured: false
+  - src: "./photos/img-3249-2-crop.jpg"
+    original: "./photos/img-3249-2.jpg"
+    taken: "2024-06-15T09:35"
+    title: ""
+    story: ""
+    featured: false
 ---
 
 A birthday trip right after commissioning! Was really sick throughout the entire trip, but I still enjoyed my time plenty.
