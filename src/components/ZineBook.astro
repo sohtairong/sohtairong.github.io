@@ -1,0 +1,120 @@
+---
+// A trip's zine as a book you can flip through. The pages are drawn once into a hidden store;
+// the script (src/scripts/zine.ts) puts copies of them into the book and turns them.
+// Without JavaScript, the pages simply show one after another.
+import ZinePage from './ZinePage.astro';
+import type { Zine } from '../lib/zine';
+
+interface Props { zine: Zine; title: string; back: string; photos: number }
+const { zine, title, back, photos } = Astro.props;
+---
+<section class="zine" data-zine aria-label={`${title}, as a zine`}>
+  <header class="zine-head wrap">
+    <a href={back}>← Back to the trip</a>
+    <h1 class="label">{title}</h1>
+    <a href={back}>See all {photos} photos</a>
+  </header>
+
+  <div class="zine-stage wrap">
+    <div class="zine-book" data-book>
+      <div class="zine-cell" data-cell="L"><div class="zine-slot" data-slot></div><div class="zine-spine-r" aria-hidden="true"></div></div>
+      <div class="zine-cell" data-cell="R"><div class="zine-slot" data-slot></div><div class="zine-spine-l" aria-hidden="true"></div></div>
+    </div>
+  </div>
+
+  <div class="zine-controls wrap">
+    <div class="zine-buttons">
+      <button type="button" class="zine-btn" data-prev>← Previous</button>
+      <div class="zine-dots" data-dots role="group" aria-label="Jump to a page"></div>
+      <button type="button" class="zine-btn" data-next>Next →</button>
+    </div>
+    <p class="label" data-counter aria-live="polite"></p>
+    <p class="zine-hint">Pull a page across by its corner, tap it, or use the arrow keys.</p>
+  </div>
+
+  <div class="zine-store" data-zine-store>
+    {zine.pages.map((page, i) => (
+      <div data-page={i}>
+        <ZinePage page={page} side={i % 2 === 1 ? 'L' : 'R'} eager={i < 3} />
+      </div>
+    ))}
+  </div>
+</section>
+
+<style is:global>
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+
+  /* The two editions: Gallery white in light mode, Night in dark mode (follows the site's switch). */
+  .zine {
+    --zp-paper: #fbfaf7; --zp-ink: #161513; --zp-body: #3b3a36; --zp-muted: #6f6c65; --zp-num: #8a877f;
+    --zp-rule: #d8d5cd; --zp-ph: #e6e3dc; --zp-quote: #c9c5bc;
+    --zp-back-bg: #161513; --zp-back-ink: #f1efe9; --zp-back-muted: #a8a49b;
+    --zine-room: #ecebe6; --zine-shadow: 0 30px 60px rgba(20, 20, 19, 0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .zine {
+      --zp-paper: #141413; --zp-ink: #f1efe9; --zp-body: #d6d3cc; --zp-muted: #a8a49b; --zp-num: #8f8b83;
+      --zp-rule: #3a3834; --zp-ph: #26241f; --zp-quote: #4a4842;
+      --zp-back-bg: #f1efe9; --zp-back-ink: #141413; --zp-back-muted: #5f5c56;
+      --zine-room: #0c0c0b; --zine-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+    }
+  }
+  :root[data-theme='dark'] .zine {
+    --zp-paper: #141413; --zp-ink: #f1efe9; --zp-body: #d6d3cc; --zp-muted: #a8a49b; --zp-num: #8f8b83;
+    --zp-rule: #3a3834; --zp-ph: #26241f; --zp-quote: #4a4842;
+    --zp-back-bg: #f1efe9; --zp-back-ink: #141413; --zp-back-muted: #5f5c56;
+    --zine-room: #0c0c0b; --zine-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .zine { background: var(--zine-room); overflow: hidden; padding-bottom: 56px; }
+  .zine-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding-block: 20px; font-size: 14px; }
+  .zine-head a { min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 4px; }
+  .zine-head h1 { margin: 0; }
+  .zine-stage { display: flex; justify-content: center; }
+  .zine-book { position: relative; width: 100%; max-width: min(1120px, calc((100svh - 200px) * 10 / 7)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zine-cell { position: relative; aspect-ratio: 5 / 7; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .zine-cell:active { cursor: grabbing; }
+  .zine-slot { position: absolute; inset: 0; box-shadow: var(--zine-shadow); transition: box-shadow 0.5s ease; }
+  .zine-cell.is-empty { cursor: default; }
+  .zine-cell.is-empty .zine-slot { box-shadow: none; }
+  .zine-cell.is-empty > .zine-spine-l, .zine-cell.is-empty > .zine-spine-r { display: none; }
+  .zine-spine-l, .zine-spine-r { position: absolute; inset: 0; pointer-events: none; }
+  .zine-spine-l { background: linear-gradient(90deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.05) 5%, rgba(0,0,0,0) 12%); }
+  .zine-spine-r { background: linear-gradient(270deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.06) 5%, rgba(0,0,0,0) 12%); }
+  .zine-book.is-single { max-width: min(560px, calc((100svh - 190px) * 5 / 7)); grid-template-columns: minmax(0, 1fr); }
+  .zine-book.is-single [data-cell='L'] { display: none; }
+  .zine-book.is-single [data-cell='R'] > .zine-spine-l { opacity: 0.5; }
+
+  /* The turning sheet and its parts (made by the script). */
+  .zine-leaf { position: absolute; inset: 0; pointer-events: none; }
+  .zine-leaf > div { position: absolute; }
+  .zine-cast, .zine-ff, .zine-bl { inset: 0; }
+  .zine-bw { left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+  .zine-bl { position: absolute; }
+  .zine-cast, .zine-bl { clip-path: polygon(0 0, 0 0, 0 0); }
+  .zine-strip { left: 0; top: 0; transform-origin: 0 0; clip-path: inset(0); visibility: hidden; will-change: transform; }
+  .zine-pin { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .zine-shade, .zine-pin > .zp, .zine-ff > *, .zine-bl > * { position: absolute; inset: 0; }
+  .zine-band { position: absolute; transform-origin: 0 50%; pointer-events: none; }
+  .zine-paper { position: absolute; inset: 0; background: var(--zp-paper); }
+
+  .zine-controls { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 28px; }
+  .zine-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+  .zine-btn { min-height: 44px; padding: 0 20px; border: 1px solid var(--ink-muted); border-radius: 999px; background: transparent; color: var(--ink); font: 500 14px var(--font-body); cursor: pointer; }
+  .zine-btn:disabled { opacity: 0.35; cursor: default; }
+  .zine-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 520px; }
+  .zine-dot { width: 26px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .zine-dot::after { content: ''; display: block; width: 18px; height: 3px; background: var(--ink-muted); opacity: 0.45; }
+  .zine-dot[aria-current='true']::after { background: var(--ink); opacity: 1; }
+  .zine-dots.is-bar { width: min(240px, 50vw); height: 3px; background: color-mix(in srgb, var(--ink-muted) 35%, transparent); align-self: center; }
+  .zine-dots.is-bar i { display: block; height: 100%; background: var(--ink); transition: width 0.4s ease; }
+  .zine-hint { margin: 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
+
+  /* Before the script runs (or without it): the pages one after another. */
+  .zine-store { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; max-width: 1120px; margin: 32px auto 0; padding-inline: var(--gutter); }
+  .zine.is-live .zine-store { display: none; }
+  .zine:not(.is-live) .zine-stage, .zine:not(.is-live) .zine-controls { display: none; }
+  @media (max-width: 720px) { .zine-hint { display: none; } }
+</style>
+
+<script>import '../scripts/zine.ts';</script>

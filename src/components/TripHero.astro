@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import { dateLabel, type Trip } from '../lib/trips';
+import { hasZine } from '../lib/zine';
 interface Props { trip: Trip; index: number; total: number }
 const { trip, index, total } = Astro.props;
 const { Content } = await render(trip);
@@ -14,6 +15,7 @@ const n = (x: number) => String(x).padStart(2, '0');
   <div class="text">
     {trip.data.cities.length > 0 && <span class="cities">{trip.data.cities.join(' · ')}</span>}
     <div class="body"><Content /></div>
+    {hasZine(trip) && <a class="zine-link" href={`/places/${trip.id}/zine/`}>Flip through it as a zine →</a>}
   </div>
 </section>
 
@@ -28,5 +30,6 @@ const n = (x: number) => String(x).padStart(2, '0');
   .cities { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
   .body :global(p) { margin: 0 0 1em; max-width: 48ch; font-size: 18px; }
   .body :global(p:last-child) { margin-bottom: 0; }
+  .zine-link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; font-family: var(--font-display); font-weight: 500; font-size: 16px; text-underline-offset: 4px; }
   @media (max-width: 720px) { .hero { grid-template-columns: minmax(0, 1fr); } }
 </style>

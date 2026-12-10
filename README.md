@@ -43,6 +43,33 @@ Good to know:
 - If the double-click is blocked the first time, right-click the file and choose **Open**. You can also start Studio with `npm run studio`.
 - Publishing uses the GitHub login already set up on this computer.
 
+## The zine
+
+Every trip with at least two photos also has a zine: a flip-through magazine at
+`/places/<trip>/zine/`, linked from the trip page ("Flip through it as a zine →"). Turn pages by
+pulling a corner, tapping, or with the arrow keys. It follows the site's light/dark setting.
+
+It is made automatically from the trip:
+
+- **Cover**: the first ★ photo, with the first sentence of "About this trip".
+- **First page**: "About this trip" and a contents list.
+- **Inside**: every photo with a title, in the trip's order. Tall photos fill a page with a border,
+  wide ones (Size: large) run edge to edge.
+- **End**: a colophon linking to all the photos, and a back cover pointing to the next trip's zine.
+
+In Studio, each trip has a **Zine** panel (turn it off, change the cover line or the first page's
+words, preview it), and each photo has a **Zine** menu: whole page, with a border, across two pages,
+story as a big quote, or leave out. "Use as zine cover" on a photo puts it on the cover. In
+`index.md` these are the `zine:` block under the trip and `zine:` on a photo
+(see `src/content.config.ts`).
+
+## Test versions (branches)
+
+Studio shows a yellow **Test version: <name>** tag when the folder is on a branch other than
+`main`. Publishing then saves the work to GitHub under that branch name without changing the live
+site, which only rebuilds from `main`. To switch, run `git checkout main` (or the branch name) in
+Terminal in this folder, with Studio closed and everything published.
+
 ## Quick reference
 
 Prefer typing commands? Everything Studio does can also be done this way. Run commands in this folder.
